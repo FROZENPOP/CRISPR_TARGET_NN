@@ -1,17 +1,56 @@
 The MIT License in LICENSE applies to the code in this repository, namely
-crispr-rnn.ipynb and crispr-keras.ipynb.
+crispr-rnn.ipynb, crispr-keras.ipynb and prepare_data.py.
 
 It does not grant rights to the accompanying data files:
 
   - FINAL_FILTERED_CRISPR_DATA.csv
+  - FINAL_FILTERED_CRISPR_DATA_CLEANED.csv
   - SupplementaryTable1.xlsx
 
-These are derived from third-party sources that carry their own terms:
+FINAL_FILTERED_CRISPR_DATA.csv is azimuth/data/FC_plus_RES_withPredictions.csv
+from the Azimuth repository, with two further prediction columns appended. Its
+5,310 rows and every shared column match that file to within 5e-10.
+FINAL_FILTERED_CRISPR_DATA_CLEANED.csv is derived from it by prepare_data.py.
+Azimuth is distributed under the BSD 3-Clause License, which requires that the
+following notice be retained in redistributions:
+
+  Copyright (c) 2015, Microsoft Research
+  All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+  1. Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+  3. Neither the name of the copyright holder nor the names of its
+     contributors may be used to endorse or promote products derived from this
+     software without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+  LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+  CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+  SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.
+
+Azimuth assembled that file from the pooled-screen data of Doench et al.,
+which it loads as its V1 (flow-cytometry) and V2 (drug-resistance) datasets.
+Azimuth asks that the 2016 paper be cited; the flow-cytometry screens are from
+the 2014 one. Consult and cite both directly for any reuse of the data:
 
   - Doench, J. G. et al. "Optimized sgRNA design to maximize activity and
-    minimize off-target effects of CRISPR-Cas9." Nature Biotechnology 34(2),
-    2016. https://doi.org/10.1038/nbt.3437
-  - DepMap portal - https://depmap.org/portal/data_page/?tab=allData
-  - GeCKOv1 (Human CRISPR Knockout Pooled Library)
+    minimize off-target effects for genetic screens with CRISPR-Cas9."
+    Nature Biotechnology 34(2), 2016. https://doi.org/10.1038/nbt.3437
+  - Doench, J. G. et al. "Rational design of highly active sgRNAs for
+    CRISPR-Cas9-mediated gene inactivation." Nature Biotechnology 32(12),
+    2014. https://doi.org/10.1038/nbt.3026
 
-Please consult and cite those sources directly for any reuse of the data.
+SupplementaryTable1.xlsx derives from the Doench et al. supplementary data.

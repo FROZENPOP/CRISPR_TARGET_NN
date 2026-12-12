@@ -15,9 +15,12 @@ scikit-learn>=1.3
 pandas>=2.0
 numpy>=1.26
 
+# Pearson and Spearman correlations in the evaluation cell
+scipy>=1.10
+
 # Loss-curve plots. The notebooks use the 'seaborn-v0_8-whitegrid' style,
 # which is the name matplotlib 3.6 and later expect.
 matplotlib>=3.6
 
-# Note: both notebooks also `import torch`, but never use it. The models are
+# Note: the original notebooks imported torch without using it. The models are
 # pure Keras, so PyTorch is deliberately omitted here.
