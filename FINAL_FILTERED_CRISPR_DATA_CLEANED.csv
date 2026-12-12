@@ -1,4 +1,4 @@
-30mer,Percent Peptide,Amino Acid Cut position,score_drug_gene_rank,predictions,azimuth_prediction,azimuth_prediction_seq_only
+30mer,Percent Peptide,Amino Acid Cut position,score_drug_gene_rank,azimuth_prediction,azimuth_prediction_rerun,azimuth_prediction_seq_only
 CAGAAAAAAAAACACTGCAACAAGAGGGTA,72.87,360.0,0.083682008,0.544411858,0.50806356,0.4836564
 TTTTAAAAAACCTACCGTAAACTCGGGTCA,65.8,1868.0,0.868206522,0.617512214,0.62796874,0.55252229
 TCAGAAAAAGCAGCGTCAGTGGATTGGCCC,84.21,416.0,0.184100418,0.476231835,0.43904996,0.48895234
