@@ -21,36 +21,41 @@ This study asks a direct question: how reliable are those models, and can a smal
 beat them? Azimuth, which combines Rule Set 2 on-target scoring with CFD off-target scoring, was
 scored against Doench et al. knockout-efficiency data and reached an **MSE of 0.001245**, confirming
 that conventional machine learning is already dependable. Two neural networks were then trained on
-the same standardized data, and the recurrent one edged past that baseline.
+the same standardized data. Neither beats that baseline on held-out guides.
 
 ---
 
 ## Results
 
-Mean Squared Error against the normalized efficiency labels, where lower is better:
+All three scored on the **same 876 held-out guides**, against the normalized efficiency labels.
+Lower MSE is better.
 
-| Model | Sequence branch | Held-out test (70/15/15) | Retrained on all rows |
-|---|---|---|---|
-| `crispr-keras` | CNN only | 0.0025 | 0.00072 |
-| `crispr-rnn` **(recommended)** | CNN + GRU | **0.0021** | **0.0012** |
-| Azimuth (baseline) | n/a | 0.001245 | n/a |
+| Model | Sequence branch | MSE | MAE | R² | Pearson r |
+|---|---|---|---|---|---|
+| `crispr-keras` | CNN only | 0.00239 | 0.0379 | 0.888 | 0.943 |
+| `crispr-rnn` | CNN + GRU | 0.00239 | 0.0384 | 0.888 | 0.943 |
+| **Azimuth (baseline)** | n/a | **0.00132** | **0.0278** | **0.938** | **0.969** |
 
 **Takeaways**
 
-- Both networks reach low error, and the **GRU model beats the CNN-only model** at every split.
-  Dropping the recurrent layers raised the risk of under-fitting and over-fitting alike.
-- Trained on the full dataset, the GRU model reaches **0.0012 against Azimuth's 0.001245**. A simple
-  neural network therefore matches and slightly surpasses an advanced, purpose-built
-  machine-learning model.
+- **Azimuth wins.** On held-out guides its MSE is roughly 45% lower than either network's, and both
+  networks sit about 81% above it. The answer to the question this study asks is no: a small neural
+  network on these features does not beat a purpose-built model.
+- **The GRU buys nothing here.** The recurrent and CNN-only variants land on the same error (0.00239
+  both), so the extra layer is not earning its keep on this dataset.
+- **In-sample numbers look much better and mean little.** Retrained on all 4,379 rows, the networks
+  reach 0.00124 (GRU) and 0.00115 (CNN-only) on the rows they trained on. That is the configuration
+  behind the headline figure in the paper, and it is not a generalization estimate.
 
-> **Note on evaluation.** The "retrained on all rows" column is measured on rows the model also
-> trained on, so it is not a held-out estimate. It is reported because it is the configuration used
-> for the headline comparison in the paper. The 70/15/15 column is the honest generalization figure.
+> **Reproducing these numbers.** One run of each notebook at seed 42 on the cleaned dataset
+> (TensorFlow 2.22, CPU). Expect small movement between runs and machines; the ordering is stable.
 
-> **Note on Azimuth comparison.** The fair comparison (both models evaluated on the same held-out test
-> set) shows that both the CNN and GRU models are within ~70% of Azimuth's performance. The headline
-> figure (GRU 0.0012 vs Azimuth 0.001245) uses the retrained-on-all-rows configuration and is noted
-> as such.
+> **About the Azimuth column.** The raw export stores Azimuth's output as text like `[0.50806356]`,
+> which silently becomes `NaN` if read with `pd.to_numeric`. `prepare_data.py` parses it properly, so
+> the baseline covers all 4,379 guides. The paper's baseline is `model_predictions`; the raw file's
+> other Azimuth column, `predictions(30mer)`, is a weaker sequence-only output (MSE 0.0055) and is
+> carried through as `azimuth_prediction_seq_only`. Comparing against that one instead flatters the
+> networks and should not be used as the baseline.
 
 ---
 
@@ -58,10 +63,25 @@ Mean Squared Error against the normalized efficiency labels, where lower is bett
 
 | File | What it is |
 |---|---|
-| `crispr-rnn.ipynb` | CNN + GRU hybrid model. **Best performer.** |
+| `crispr-rnn.ipynb` | CNN + GRU hybrid model. |
 | `crispr-keras.ipynb` | CNN-only variant, kept for the ablation comparison. |
-| `FINAL_FILTERED_CRISPR_DATA.csv` | Training data: 5,310 guides, filtered and standardized. |
+| `prepare_data.py` | Builds the cleaned dataset from the raw file. `--check` runs its self-test. |
+| `FINAL_FILTERED_CRISPR_DATA.csv` | Raw training data: 5,310 rows, filtered and standardized. |
+| `FINAL_FILTERED_CRISPR_DATA_CLEANED.csv` | What the notebooks read: 4,379 guides, one row each. |
 | `SupplementaryTable1.xlsx` | Full supplementary table, same schema, unfiltered. |
+
+### Preparing the data
+
+The raw file repeats guides across drugs and screens, so `prepare_data.py` averages the numeric
+columns per `30mer` (931 duplicate rows merged, 4,379 guides left), parses both Azimuth columns out
+of their `[0.5]` string form, and keeps only guides that are 30 ACGT nucleotides with every input
+present. No row is dropped for that reason in the current data. Three labels are very slightly
+negative (minimum -0.0162) and are kept as they are.
+
+```
+python prepare_data.py          # rebuild FINAL_FILTERED_CRISPR_DATA_CLEANED.csv
+python prepare_data.py --check  # self-test, including the 0.001245 Azimuth figure
+```
 
 ### Dataset columns
 
@@ -75,8 +95,9 @@ data so that predictions from different sources could be compared on one scale.
 | `Amino Acid Cut position` | Model input |
 | `score_drug_gene_rank` | Model input |
 | `predictions` | **Training target**, the normalized on-target efficiency |
-| `model_predictions`, `predictions(30mer)` | Azimuth outputs, kept for comparison |
-| `Target gene`, `drug`, `score_drug_gene_threshold` | Metadata, not fed to the model |
+| `model_predictions` | **Azimuth baseline**, Rule Set 2 scoring. `azimuth_prediction` in the cleaned file |
+| `predictions(30mer)` | Weaker sequence-only Azimuth output. `azimuth_prediction_seq_only` in the cleaned file |
+| `Target gene`, `drug`, `score_drug_gene_threshold` | Metadata, not fed to the model, dropped when cleaning |
 
 The `30mer` consists of 4 nucleotides upstream, the 23-nucleotide protospacer with a canonical
 **NGG** PAM, and 3 nucleotides downstream.
@@ -124,27 +145,18 @@ Learning rate is halved when validation loss plateaus (`ReduceLROnPlateau`).
 
 ## Usage
 
-The notebooks were written on Kaggle and read the dataset from `../input/`. To run them locally,
-point `pd.read_csv` at the CSV in this repository:
-
-```python
-cas = pd.read_csv('FINAL_FILTERED_CRISPR_DATA.csv')
-```
-
-Install the dependencies with:
+The notebooks read `FINAL_FILTERED_CRISPR_DATA_CLEANED.csv` from the repository root, so they run
+locally with no path edits. Install the dependencies with:
 
 ```bash
 pip install -r requirements.txt
 ```
 
 No trained weights are checked in, so run `crispr-rnn.ipynb` from top to bottom first. That leaves
-`model` (70/15/15 split), `modelall` (all rows), `tokenizer`, and `scaler` in scope, after which you
-can score a new guide:
+`model` and `scaler` (70/15/15 split), `model_all` and `scaler_all` (all rows), and `tokenizer` in
+scope, after which you can score a new guide:
 
 ```python
-from crispr_rnn import predict_efficiency  # If extracted to a module
-
-# Or directly in the notebook:
 prediction = predict_efficiency(
     sequence="CAGAAAAAAAAACACTGCAACAAGAGGGTA",
     percent_peptide=72.87,
@@ -163,8 +175,10 @@ meaningless, because the model learned position-specific motifs.
 
 This version includes the following fixes and improvements:
 
-1. **Fair Azimuth comparison** - Azimuth predictions are parsed from the CSV and evaluated on the
-   same held-out test set as the neural networks, enabling an apples-to-apples comparison.
+1. **Fair Azimuth comparison** - Azimuth's scores are parsed out of their `[0.5]` string form, so
+   the baseline covers every guide instead of 21% of them, and both the model and the baseline are
+   scored on exactly the same held-out rows. On that footing Azimuth is ahead, which reverses the
+   earlier claim that the networks beat it.
 
 2. **Output constraint** - The output layer now uses sigmoid activation to constrain predictions
    to [0, 1], which is biologically meaningful for efficiency scores.
@@ -184,22 +198,33 @@ This version includes the following fixes and improvements:
 
 8. **Reproducibility** - Random seeds are set for numpy and TensorFlow.
 
-9. **Cleaner code** - Removed unused imports (torch), cleaned up redundant imports, and wrapped
-   prediction in a reusable function.
+9. **Cleaner code** - Removed unused imports (torch), defined the architecture once in
+   `build_model()` so the held-out and production models cannot drift apart, and wrapped prediction
+   in a reusable function that validates its input.
 
-10. **Dataset cleaning** - Unused columns are dropped during preprocessing.
+10. **Reproducible dataset** - `prepare_data.py` builds the cleaned CSV from the raw file, in a
+    fixed row order, with a self-test.
+
+11. **Working callbacks on the production run** - the retrain-on-all-rows fit now holds back a
+    validation slice, so the early stopping and learning-rate callbacks it passes actually fire.
+    It also uses its own scaler, leaving the held-out evaluation reproducible.
 
 ---
 
 ## Conclusion
 
-Conventional machine learning for on-target specificity is already reliable, but deep learning gives
-a more robust tool and higher reliability for gRNA design. That a *simple* neural network can
-outperform an advanced machine-learning method points to real headroom for deep learning here, and
-to more accessible CRISPR-based therapeutics as these models improve.
+Conventional machine learning for on-target specificity is already reliable, and on this dataset it
+stays ahead: Azimuth's MSE on held-out guides is about 45% lower than either network's. A two-branch
+network trained on a 30mer plus three tabular features gets within striking distance of a
+purpose-built model, which is worth knowing, but it does not replace it.
 
-One caveat for anyone extending this work: adding parameters such as GC content or cell type will
-require considerably more training data before the model stays reliable.
+The earlier version of this README reported the opposite. That comparison scored the networks on all
+held-out guides while scoring Azimuth on a fifth of them, and used a weaker Azimuth column than the
+paper's baseline. Both are fixed here.
+
+Two caveats for anyone extending this work. The GRU earns nothing over the CNN-only variant at this
+data size, so added capacity is not the missing ingredient. And adding parameters such as GC content
+or cell type will need considerably more training data before the model stays reliable.
 
 ---
 
